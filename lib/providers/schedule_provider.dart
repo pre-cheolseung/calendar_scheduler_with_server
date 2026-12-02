@@ -59,4 +59,21 @@ class ScheduleProvider extends ChangeNotifier {
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
+
+  // 일정을 삭제하는 함수
+  void deleteSchedule({
+    required String id,
+    required DateTime date,
+  }) async {
+    final resp = await repository.deleteSchedule(id: id);   // DELETE 메서드 송신
+
+    // 캐시에서 데이터 삭제
+    cache.update(
+      date,
+      (value) => value.where((e) => e.id != id).toList(),
+      ifAbsent: () => [],
+    );
+
+    notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
 }
