@@ -10,6 +10,7 @@ class ScheduleRepository {
   // 안드로이드에서는 10.0.2.2가 localhost에 해당
   final _targetUrl = 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:3000/schedule';
 
+  // 일정을 가져오는 함수
   Future<List<ScheduleModel>> getSchedules({
     required DateTime date,
   }) async {
@@ -27,5 +28,15 @@ class ScheduleRepository {
         json: x,
       ),
     ).toList();
+  }
+
+  // 일정을 생성하는 함수
+  Future<String> createSchedule({
+    required ScheduleModel schedule,
+  }) async {
+    final json = schedule.toJson();   // JSON으로 변환
+    final resp = await _dio.post(_targetUrl, data: json);
+
+    return resp.data?['id'];
   }
 }
