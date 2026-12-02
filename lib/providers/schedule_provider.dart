@@ -33,4 +33,30 @@ class ScheduleProvider extends ChangeNotifier {
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
+
+  // 일정을 생성하는 함수
+  void createSchedule({
+    required ScheduleModel schedule,
+  }) async {
+    final targetDate = schedule.date;
+    final savedSchedule = await repository.createSchedule(schedule: schedule);   // POST 메서드 송신
+
+    cache.update(
+      targetDate,
+      // 현존하는 캐시 리스트 끝에 새로운 일정 추가
+      (value) => [
+        ...value,
+        schedule.copyWith(
+          id: savedSchedule,
+        ),
+      ]..sort(
+        (a, b) => a.startTime.compareTo(
+          b.endTime,
+        ),
+      ),
+      ifAbsent: () => [schedule],   // 날짜에 해당되는 값이 없다면 새로운 리스트에 새로운 일정 하나만 추가
+    );
+
+    notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
 }
