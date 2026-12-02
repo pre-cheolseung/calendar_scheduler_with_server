@@ -9,7 +9,7 @@ An app for saving and viewing schedules by date and time.
 
 - Table Calendar plugin
 - SQL, SQLite and Drift plugin
-- State management
+- Global state management
 - Cache and positive response
 
 ## Key Components
@@ -29,6 +29,7 @@ An app for saving and viewing schedules by date and time.
 - ListView
 - REST API
 - Dio
+- Provider
 
 ## Additional Components
 
