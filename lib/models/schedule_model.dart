@@ -25,11 +25,11 @@ class ScheduleModel {
   // 모델을 다시 JSON으로 변환
   Map<String, dynamic> toJson() {
     return {
-      'id' : id,
-      'date' : '${date.year}${date.month.toString().padLeft(2, '0')}${date.day.toString().padLeft(2, '0')}',
-      'startTime' : startTime,
-      'endTime' : endTime,
-      'content' : content,
+      'id': id,
+      'date': '${date.year}${date.month.toString().padLeft(2, '0')}${date.day.toString().padLeft(2, '0')}',
+      'startTime': startTime,
+      'endTime': endTime,
+      'content': content,
     };
   }
 
