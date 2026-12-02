@@ -76,4 +76,13 @@ class ScheduleProvider extends ChangeNotifier {
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
+
+  // 현재 선택된 날짜를 매개변수로 입력받은 날짜로 변경하는 함수
+  void changeSelectedDate({
+    required DateTime date,
+  }) {
+    selectedDate = date;   // 현재 선택된 날짜를 매개변수로 입력받은 날짜로 변경
+
+    notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
 }
