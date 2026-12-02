@@ -27,5 +27,10 @@ class ScheduleProvider extends ChangeNotifier {
   void getSchedules({
     required DateTime date,
   }) async {
+    final resp = await repository.getSchedules(date: date);   // GET 메서드 송신
+
+    cache.update(date, (value) => resp, ifAbsent: () => resp);   // 선택한 날짜의 일정들 업데이트
+
+    notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
 }
