@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:calendar_scheduler/database/drift_database.dart';
+import 'package:calendar_scheduler/providers/schedule_provider.dart';
+import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 import 'package:calendar_scheduler/screens/home_screen.dart';
 
 import 'package:get_it/get_it.dart';
-
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:provider/provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();   // 플러터 프레임워크가 앱을 실행할 준비가 될 때까지 대기
@@ -30,10 +32,17 @@ void main() async {
 
   GetIt.I.registerSingleton<LocalDatabase>(database);   // GetIt에 데이터베이스 변수 주입
 
+  final repository = ScheduleRepository();
+  final scheduleProvider = ScheduleProvider(repository: repository);
+
   runApp(
-    MaterialApp(
-      debugShowCheckedModeBanner: false,   // 우측 상단 DEBUG 빨간색 배너 삭제
-      home: HomeScreen(),
+    // Provider 하위 위젯에 제공
+    ChangeNotifierProvider(
+      create: (_) => scheduleProvider,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,   // 우측 상단 DEBUG 빨간색 배너 삭제
+        home: HomeScreen(),
+      ),
     ),
   );
 }

@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 
-import 'package:provider/provider.dart';
-
 class ScheduleProvider extends ChangeNotifier {
   final ScheduleRepository repository;   // API 요청 로직을 담은 클래스
 
@@ -65,7 +63,7 @@ class ScheduleProvider extends ChangeNotifier {
     required String id,
     required DateTime date,
   }) async {
-    final resp = await repository.deleteSchedule(id: id);   // DELETE 메서드 송신
+    await repository.deleteSchedule(id: id);   // DELETE 메서드 송신
 
     // 캐시에서 데이터 삭제
     cache.update(
