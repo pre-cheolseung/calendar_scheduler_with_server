@@ -30,6 +30,7 @@ An app for saving and viewing schedules by date and time.
 - REST API
 - Dio
 - Provider
+- Cache
 
 ## Additional Components
 
@@ -64,6 +65,9 @@ An app for saving and viewing schedules by date and time.
 - 일정 추가 버튼을 누르면 새로운 일정 폼 실행
 - 새로운 일정 폼에 일정 정보를 입력해서 새로운 일정 생성
 - 일정을 SQLite 데이터베이스에 저장하거나 서버에 저장
+  - Drift
+  - Provider
 - 달력의 날짜를 눌러서 특정 날짜의 일정을 조회
 - 선택한 날짜에 몇 개의 일정이 있는지 확인
 - 일정을 오른쪽에서 왼쪽으로 밀어서 삭제
+- 레이턴시가 없는 것처럼 보이게 캐시와 긍정적 응답을 적용
