@@ -52,7 +52,9 @@ class HomeScreen extends StatelessWidget {
             // 달력 위젯
             MainCalendar(
               selectedDate: selectedDate,   // 선택된 날짜를 전달
-              onDaySelected: onDaySelected,   // 날짜가 선택될 때마다 실행할 함수
+              // 날짜가 선택될 때마다 실행할 함수
+              onDaySelected: (selectedDate, focusedDate) =>
+                onDaySelected(selectedDate, focusedDate, context),
             ),
             const SizedBox(height: 8.0),
             // 선택 날짜와 해당되는 일정을 보여주는 위젯
@@ -121,7 +123,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   // 날짜가 선택될 때마다 실행할 함수
-  void onDaySelected(DateTime selectedDate, DateTime focusedDate) {
-    
+  void onDaySelected(DateTime selectedDate, DateTime focusedDate, BuildContext context,) {
+    final provider = context.read<ScheduleProvider>();
+
+    provider.changeSelectedDate(date: selectedDate);
+    provider.getSchedules(date: selectedDate);
   }
 }
