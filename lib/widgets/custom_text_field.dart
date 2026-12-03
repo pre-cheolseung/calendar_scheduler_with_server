@@ -67,10 +67,11 @@ class CustomTextField extends StatelessWidget {
             decoration: InputDecoration(
               filled: true,
               fillColor: const Color(0xFFF5F6F8),   // 연회색 배경
+              isDense: true,   // 기본 여백 축소
               // 내부 여백을 넉넉하게 주어 답답함 해소
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14.0,
-                vertical: 12.0,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 12.0,
+                vertical: isTime ? 10.0 : 12.0,
               ),
               hintText: isTime ? '0 ~ 24' : 'Please enter the content!',
               hintStyle: TextStyle(

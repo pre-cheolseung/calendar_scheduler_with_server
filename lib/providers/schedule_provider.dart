@@ -5,6 +5,18 @@ import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 
 import 'package:uuid/uuid.dart';
 
+// 일정 반복 주기
+enum RepeatType {
+  none('None'),
+  daily('Daily'),
+  weekdays('Weekdays'),
+  weekly('Weekly'),
+  monthly('Monthly');
+
+  final String label;
+  const RepeatType(this.label);
+}
+
 class ScheduleProvider extends ChangeNotifier {
   final ScheduleRepository repository;   // API 요청 로직을 담은 클래스
 
@@ -87,6 +99,34 @@ class ScheduleProvider extends ChangeNotifier {
     // debugPrint('Screen refresh (notifyListeners) complete!');
   }
 
+  // 반복 일정을 일괄 생성하는 함수
+  void createRepeatedSchedules({
+    required ScheduleModel baseSchedule,
+    required RepeatType repeatType,
+    required DateTime endDate,
+  }) {
+    // 반복 안 함이면 기존 단일 생성 함수만 실행
+    if (repeatType == RepeatType.none) {
+      createSchedule(schedule: baseSchedule);
+
+      return;
+    }
+
+    // 시작일부터 종료일까지 반복 주기에 맞는 날짜 리스트 생성
+    final dates = _generateRepeatDates(
+      startDate: baseSchedule.date,
+      endDate: endDate,
+      repeatType: repeatType,
+    );
+
+    // 계산된 날짜들마다 각각 일정 생성 실행
+    for (final date in dates) {
+      createSchedule(
+        schedule: baseSchedule.copyWith(date: date),
+      );
+    }
+  }
+
   // 일정을 삭제하는 함수
   void deleteSchedule({
     required String id,
@@ -129,5 +169,47 @@ class ScheduleProvider extends ChangeNotifier {
     selectedDate = date;   // 현재 선택된 날짜를 매개변수로 입력받은 날짜로 변경
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
+
+  // 시작일부터 종료일까지 반복 주기에 맞는 날짜 리스트 생성
+  List<DateTime> _generateRepeatDates({
+    required DateTime startDate,
+    required DateTime endDate,
+    required RepeatType repeatType,
+  }) {
+    final List<DateTime> dates = [];
+    final start = DateTime.utc(startDate.year, startDate.month, startDate.day);
+    final end = DateTime.utc(endDate.year, endDate.month, endDate.day);
+
+    DateTime current = start;
+    int monthOffset = 0;
+
+    while (!current.isAfter(end)) {
+      if (repeatType == RepeatType.weekdays) {
+        // 월요일(1) ~ 금요일(5)인 경우만 추가
+        if (current.weekday >= DateTime.monday && current.weekday <= DateTime.friday) {
+          dates.add(current);
+        }
+        current = DateTime.utc(current.year, current.month, current.day + 1);
+      } else if (repeatType == RepeatType.daily) {
+        dates.add(current);
+        current = DateTime.utc(current.year, current.month, current.day + 1);
+      } else if (repeatType == RepeatType.weekly) {
+        dates.add(current);
+        current = DateTime.utc(current.year, current.month, current.day + 7);
+      } else if (repeatType == RepeatType.monthly) {
+        dates.add(current);
+        monthOffset++;
+        // 매월 반복 시 31일 -> 2월 28일처럼 말일 초과 보정
+        final targetYear = start.year + (start.month + monthOffset - 1) ~/ 12;
+        final targetMonth = (start.month + monthOffset - 1) % 12 + 1;
+        final lastDayOfTargetMonth = DateTime.utc(targetYear, targetMonth + 1, 0).day;
+        final clampedDay = start.day > lastDayOfTargetMonth ? lastDayOfTargetMonth : start.day;
+
+        current = DateTime.utc(targetYear, targetMonth, clampedDay);
+      }
+    }
+
+    return dates;
   }
 }

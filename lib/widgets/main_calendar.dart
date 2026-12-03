@@ -20,6 +20,7 @@ class MainCalendar extends StatelessWidget {
     final defaultBoxDecoration = BoxDecoration(
       borderRadius: BorderRadius.circular(6.0),
       color: LIGHT_GREY_COLOR,
+      shape: BoxShape.rectangle,   // Default circle 해제
     );
     // 반복되는 글꼴 스타일
     final defaultTextStyle = TextStyle(
@@ -27,46 +28,57 @@ class MainCalendar extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
 
-    return TableCalendar(
-      // locale: 'ko_kr',   // 한국어로 언어 변경
-      onDaySelected: onDaySelected,
-      // 날짜 선택 시 실행할 함수
-      selectedDayPredicate: (date) =>   // 선택된 날짜를 구분할 로직
-        date.year == selectedDate.year &&
-        date.month == selectedDate.month &&
-        date.day == selectedDate.day,
-      focusedDay: selectedDate,   // 화면에 보여지는 날
-      firstDay: DateTime(1800, 1, 1),   // 첫째 날
-      lastDay: DateTime(3000, 1 ,1),   // 마지막 날
-      // 달력 최상단 스타일
-      headerStyle: HeaderStyle(
-        formatButtonVisible: false,   // 달력 크기 선택 옵션 삭제
-        titleCentered: true,   // 제목 중앙에 위치
-        // 제목 글꼴
-        titleTextStyle: TextStyle(
-          fontSize: 16.0,
-          fontWeight: FontWeight.w700,
-        )
-      ),
-      calendarStyle: CalendarStyle(
-        isTodayHighlighted: false,
-        defaultDecoration: defaultBoxDecoration,   // 기본 날짜
-        weekendDecoration: defaultBoxDecoration,   // 주말 날짜
-        // 선택된 날짜
-        selectedDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(6.0),
-          border: Border.all(
-            color: PRIMARY_COLOR,
-            width: 1.0,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SizedBox(
+          width: constraints.maxWidth.floorToDouble(),   // 소수점 픽셀 제거 (정수 너비로 고정)
+          child: TableCalendar(
+            // locale: 'ko_kr',   // 한국어로 언어 변경
+            onDaySelected: onDaySelected,
+            // 날짜 선택 시 실행할 함수
+            selectedDayPredicate: (date) =>   // 선택된 날짜를 구분할 로직
+              date.year == selectedDate.year &&
+              date.month == selectedDate.month &&
+              date.day == selectedDate.day,
+            focusedDay: selectedDate,   // 화면에 보여지는 날
+            firstDay: DateTime(2000, 1, 1),   // 첫째 날
+            lastDay: DateTime(2199, 12, 31),   // 마지막 날
+            // 달력 최상단 스타일
+            headerStyle: HeaderStyle(
+              formatButtonVisible: false,   // 달력 크기 선택 옵션 삭제
+              titleCentered: true,   // 제목 중앙에 위치
+              // 제목 글꼴
+              titleTextStyle: TextStyle(
+                fontSize: 16.0,
+                fontWeight: FontWeight.w700,
+              )
+            ),
+            calendarStyle: CalendarStyle(
+              isTodayHighlighted: false,
+              defaultDecoration: defaultBoxDecoration,   // 기본 날짜
+              weekendDecoration: defaultBoxDecoration,   // 주말 날짜
+              todayDecoration: defaultBoxDecoration,     // 오늘 날짜
+              outsideDecoration: defaultBoxDecoration,   // 이전/다음 달 날짜
+              disabledDecoration: defaultBoxDecoration,  // 비활성 날짜
+              // 선택된 날짜
+              selectedDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6.0),
+                shape: BoxShape.rectangle,   // Default circle 해제
+                border: Border.all(
+                  color: PRIMARY_COLOR,
+                  width: 1.0,
+                ),
+              ),
+              defaultTextStyle: defaultTextStyle,   // 기본 글꼴
+              weekendTextStyle: defaultTextStyle,   // 주말 글꼴
+              // 선택된 날짜
+              selectedTextStyle: defaultTextStyle.copyWith(
+                color: PRIMARY_COLOR,   // 선택된 날짜 글자색만 강조
+              ),
+            ),
           ),
-        ),
-        defaultTextStyle: defaultTextStyle,   // 기본 글꼴
-        weekendTextStyle: defaultTextStyle,   // 주말 글꼴
-        // 선택된 날짜
-        selectedTextStyle: defaultTextStyle.copyWith(
-          color: PRIMARY_COLOR,   // 선택된 날짜 글자색만 강조
-        ),
-      ),
+        );
+      }
     );
   }
 }

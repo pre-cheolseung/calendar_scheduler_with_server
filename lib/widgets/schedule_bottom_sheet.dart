@@ -5,6 +5,7 @@ import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/custom_text_field.dart';
 
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 // 일정 BottomSheet
@@ -27,6 +28,19 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
   int? startTime;   // 시작 시간 저장 변수
   int? endTime;   // 종료 시간 저장 변수
   String? content;   // 일정 내용 저장 변수
+  RepeatType _repeatType = RepeatType.none;   // 선택된 일정 반복 주기
+  late DateTime _repeatEndDate;   // 일정 반복 종료 날짜
+
+  @override
+  void initState() {
+    super.initState();
+    // 기본 일정 반복 종료일은 시작일로부터 7일 뒤로 초기화
+    _repeatEndDate = DateTime.utc(
+      widget.selectedDate.year,
+      widget.selectedDate.month,
+      widget.selectedDate.day + 7,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +59,8 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
               top: Radius.circular(20.0),
             ),
           ),
-          height: MediaQuery.of(context).size.height / 2 + bottomInset,   //  화면 반 높이에 키보드 높이 추가
+          // 키보드와 일정 반복 UI 공간 확보를 위해 높이를 화면의 62%로 조정
+          height: MediaQuery.of(context).size.height * 0.62 + bottomInset,
           child: Padding(
             padding: EdgeInsets.only(
               left: 16.0,
@@ -54,15 +69,18 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
               bottom: bottomInset + 8.0,   // 패딩에 키보드 높이 추가해서 위젯이 전반적으로 상승
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 드래그 핸들 바(손잡이)
-                Container(
-                  width: 40.0,
-                  height: 4.0,
-                  margin: const EdgeInsets.only(bottom: 16.0),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2.0),
+                Center(
+                  child: Container(
+                    width: 40.0,
+                    height: 4.0,
+                    margin: const EdgeInsets.only(bottom: 16.0),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2.0),
+                    ),
                   ),
                 ),
                 Row(
@@ -90,7 +108,86 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8.0),
+                const SizedBox(height: 12.0),
+                // 일정 반복 주기 선택 영역
+                const Text(
+                  'Repeat',
+                  style: TextStyle(
+                    color: PRIMARY_COLOR,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4.0),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: RepeatType.values.map((type) {
+                      final isSelected = _repeatType == type;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: ChoiceChip(
+                          label: Text(type.label),
+                          selected: isSelected,
+                          selectedColor: PRIMARY_COLOR,
+                          labelStyle: TextStyle(
+                            color: isSelected ? Colors.white : Colors.black87,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          onSelected: (_) {
+                            setState(() {
+                              _repeatType = type;
+                            });
+                          },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                // '안 함'이 아닐 때만 종료 날짜 선택 버튼 표시
+                if (_repeatType != RepeatType.none) ...[
+                  const SizedBox(height: 8.0),
+                  InkWell(
+                    onTap: _pickRepeatEndDate,
+                    borderRadius: BorderRadius.circular(8.0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12.0,
+                        vertical: 10.0
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8.0),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'End date',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          Row(
+                            children: [
+                              Text(
+                                DateFormat('yyyy-MM-dd').format(_repeatEndDate),
+                                style: const TextStyle(
+                                  color: PRIMARY_COLOR,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 4.0),
+                              const Icon(
+                                Icons.calendar_today,
+                                color: PRIMARY_COLOR,
+                                size: 16.0,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12.0),
                 Expanded(
                   child: CustomTextField(
                     label: 'Content',
@@ -101,6 +198,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                     validator: contentValidator,   // 검증 함수
                   ),
                 ),
+                const SizedBox(height: 8.0),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -130,6 +228,29 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
     );
   }
 
+  // 일정 반복 종료 날짜 선택 달력 팝업
+  Future<void> _pickRepeatEndDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _repeatEndDate.isBefore(widget.selectedDate)
+          ? widget.selectedDate
+          : _repeatEndDate,
+      firstDate: widget.selectedDate,
+      // 과도한 데이터 생성 방지를 위해 최대 1년 후까지만 선택 허용
+      lastDate: DateTime(
+        widget.selectedDate.year + 1,
+        widget.selectedDate.month,
+        widget.selectedDate.day,
+      ),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _repeatEndDate = DateTime.utc(picked.year, picked.month, picked.day);
+      });
+    }
+  }
+
   void onSavePressed(BuildContext context) async {
     if (formKey.currentState!.validate()) {
       formKey.currentState!.save();
@@ -139,14 +260,16 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
       // debugPrint('content : $content');   // 내용 출력
 
       // 일정 생성
-      context.read<ScheduleProvider>().createSchedule(
-        schedule: ScheduleModel(
+      context.read<ScheduleProvider>().createRepeatedSchedules(
+        baseSchedule: ScheduleModel(
           id: 'new_model',   // 임시 ID (어떤 값을 넣어도 서버에서 자동으로 생성된 값으로 대체)
           date: widget.selectedDate,
           startTime: startTime!,
           endTime: endTime!,
           content: content!,
         ),
+        repeatType: _repeatType,
+        endDate: _repeatEndDate,
       );
 
       Navigator.of(context).pop();   // 일정 생성 후 화면 복귀
