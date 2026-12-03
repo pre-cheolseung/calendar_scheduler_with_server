@@ -1,11 +1,11 @@
 import 'dart:async';
 // import 'dart:io';
 
+// import 'package:flutter/material.dart';
+
 import 'package:calendar_scheduler/models/schedule_model.dart';
 
 import 'package:dio/dio.dart';
-
-import 'package:flutter/material.dart';
 
 class ScheduleRepository {
   final _dio = Dio();
@@ -64,10 +64,10 @@ class ScheduleRepository {
         ),
       );
 
-      debugPrint('Server actual response data: ${resp.data}');
+      // debugPrint('Server actual response data: ${resp.data}');
       return resp.data['id'].toString(); // 숫자/문자 상관없이 String으로 안전 변환
     } catch (e) {
-      debugPrint('Server communication error occurred: $e');
+      // debugPrint('Server communication error occurred: $e');
       rethrow;
     }
   }

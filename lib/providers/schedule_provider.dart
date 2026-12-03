@@ -39,7 +39,7 @@ class ScheduleProvider extends ChangeNotifier {
     required ScheduleModel schedule,
   }) async {
     final targetDate = schedule.date;
-    debugPrint('Requested schedule creation to the server: ${schedule.toJson()}');
+    // debugPrint('Requested schedule creation to the server: ${schedule.toJson()}');
 
     final uuid = Uuid();
     final tempId = uuid.v4();   // 유일한 ID 값 생성
@@ -51,10 +51,7 @@ class ScheduleProvider extends ChangeNotifier {
     // 서버에서 응답을 받기 전에 캐시를 먼저 업데이트
     cache.update(
       targetDate,
-      (value) => [
-        ...value,
-        newSchedule,
-      ]..sort(
+      (value) => [...value, newSchedule]..sort(
         (a, b) => a.startTime.compareTo(
           b.startTime,
         ),
@@ -66,7 +63,7 @@ class ScheduleProvider extends ChangeNotifier {
 
     try {
       final savedSchedule = await repository.createSchedule(schedule: schedule);   // API 요청
-      debugPrint('Server response complete! Issued ID: $savedSchedule');
+      // debugPrint('Server response complete! Issued ID: $savedSchedule');
 
       // 서버 응답 기반으로 캐시 업데이트
       cache.update(
@@ -79,7 +76,7 @@ class ScheduleProvider extends ChangeNotifier {
         .toList(),
       );
     } catch (e) {
-      // 삭제 실패 시 캐시 롤백
+      // 생성 실패 시 캐시 롤백
       cache.update(
         targetDate,
         (value) => value.where((e) => e.id != tempId).toList(),
@@ -87,7 +84,7 @@ class ScheduleProvider extends ChangeNotifier {
     }
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
-    debugPrint('Screen refresh (notifyListeners) complete!');
+    // debugPrint('Screen refresh (notifyListeners) complete!');
   }
 
   // 일정을 삭제하는 함수
@@ -95,14 +92,32 @@ class ScheduleProvider extends ChangeNotifier {
     required String id,
     required DateTime date,
   }) async {
-    await repository.deleteSchedule(id: id);   // DELETE 메서드 송신
+    // 삭제할 일정 기억
+    final targetSchedule = cache[date]!.firstWhere(
+      (e) => e.id == id,
+    );
 
-    // 캐시에서 데이터 삭제
+    // 긍정적 응답 (응답 전에 캐시 먼저 업데이트)
     cache.update(
       date,
       (value) => value.where((e) => e.id != id).toList(),
       ifAbsent: () => [],
     );
+
+    notifyListeners();   // 캐시 업데이트 반영
+
+    try {
+      await repository.deleteSchedule(id: id);   // API 요청
+    } catch (e) {
+      cache.update(
+        date,
+        (value) => [...value, targetSchedule]..sort(
+          (a, b) => a.startTime.compareTo(
+            b.startTime,
+          ),
+        ),
+      );
+    }
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
