@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/database/drift_database.dart';
+import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/main_calendar.dart';
 import 'package:calendar_scheduler/widgets/schedule_bottom_sheet.dart';
 import 'package:calendar_scheduler/widgets/schedule_card.dart';
 import 'package:calendar_scheduler/widgets/today_banner.dart';
 
 import 'package:get_it/get_it.dart';
+import 'package:provider/provider.dart';   // Provider 호출
 
 class HomeScreen extends StatelessWidget {
   DateTime selectedDate = DateTime.utc(
@@ -20,6 +22,10 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<ScheduleProvider>();   // Provider 변경이 있을 때마다 build 함수 재실행
+    final selectedDate = provider.selectedDate;   // 선택된 날짜
+    final schedules = provider.cache[selectedDate] ?? [];   // 선택된 날짜에 해당되는 일정들
+
     return Scaffold(
       // 새 일정 버튼
       floatingActionButton: FloatingActionButton(
