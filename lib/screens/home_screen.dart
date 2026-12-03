@@ -9,22 +9,14 @@ import 'package:calendar_scheduler/widgets/today_banner.dart';
 
 import 'package:get_it/get_it.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
-
-  @override
-  // State<HomeScreen> createState() => _HomeScreenState();
-  State<HomeScreen> createState() {
-    return _HomeScreenState();
-  }
-}
-
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreen extends StatelessWidget {
   DateTime selectedDate = DateTime.utc(
     DateTime.now().year,
     DateTime.now().month,
     DateTime.now().day,
   );
+
+  HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -140,11 +132,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 날짜가 선택될 때마다 실행할 함수
   void onDaySelected(DateTime selectedDate, DateTime focusedDate) {
-    // 상태 변경 시 setState() 함수 실행
-    // 값 변경 시 build() 함수 재실행
-    // Clean -> setState() -> Dirty -> build() -> Clean
-    setState(() {
-      this.selectedDate = selectedDate;
-    });
+    
   }
 }
