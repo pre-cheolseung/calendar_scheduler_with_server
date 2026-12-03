@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/consts/colors.dart';
-import 'package:calendar_scheduler/database/drift_database.dart';
+import 'package:calendar_scheduler/models/schedule_model.dart';
+import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/custom_text_field.dart';
 
-// material.dart 패키지의 Column 클래스와 중복되므로 drift.dart 패키지에서는 Column 클래스 숨김
-import 'package:drift/drift.dart' hide Column;
-import 'package:get_it/get_it.dart';
+import 'package:provider/provider.dart';
 
 // 일정 BottomSheet
 class ScheduleBottomSheet extends StatefulWidget {
@@ -105,7 +104,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: onSavePressed,
+                    onPressed: () => onSavePressed(context),   // 함수에 context 전달
                     style: ElevatedButton.styleFrom(
                       backgroundColor: PRIMARY_COLOR,   // 버튼 배경색
                       foregroundColor: Colors.white,   // 버튼 글자색
@@ -131,7 +130,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
     );
   }
 
-  void onSavePressed() async {
+  void onSavePressed(BuildContext context) async {
     if (formKey.currentState!.validate()) {
       formKey.currentState!.save();
 
@@ -140,14 +139,13 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
       // debugPrint('content : $content');   // 내용 출력
 
       // 일정 생성
-      await GetIt.I<LocalDatabase>().createSchedule(
-        SchedulesCompanion(
-          // 변수 앞 느낌표 (!변수) — 논리 부정(NOT)
-          // 변수 뒤 느낌표 (변수!) — Null 단언 연산자
-          date: Value(widget.selectedDate),
-          startTime: Value(startTime!),
-          endTime: Value(endTime!),
-          content: Value(content!),
+      context.read<ScheduleProvider>().createSchedule(
+        schedule: ScheduleModel(
+          id: 'new_model',   // 임시 ID (어떤 값을 넣어도 서버에서 자동으로 생성된 값으로 대체)
+          date: widget.selectedDate,
+          startTime: startTime!,
+          endTime: endTime!,
+          content: content!,
         ),
       );
 
