@@ -10,13 +10,7 @@ import 'package:calendar_scheduler/widgets/today_banner.dart';
 import 'package:provider/provider.dart';   // Provider 호출
 
 class HomeScreen extends StatelessWidget {
-  DateTime selectedDate = DateTime.utc(
-    DateTime.now().year,
-    DateTime.now().month,
-    DateTime.now().day,
-  );
-
-  HomeScreen({super.key});
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +83,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color.fromARGB(255, 7, 5, 5),
+                          color: const Color(0xFFFF3B30),
                           borderRadius: BorderRadius.circular(8.0),
                         ),
                         alignment: Alignment.centerRight,

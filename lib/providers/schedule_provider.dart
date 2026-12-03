@@ -37,7 +37,9 @@ class ScheduleProvider extends ChangeNotifier {
     required ScheduleModel schedule,
   }) async {
     final targetDate = schedule.date;
+    debugPrint('Requested schedule creation to the server: ${schedule.toJson()}');
     final savedSchedule = await repository.createSchedule(schedule: schedule);   // POST 메서드 송신
+    debugPrint('Server response complete! Issued ID: $savedSchedule');
 
     cache.update(
       targetDate,
@@ -49,13 +51,18 @@ class ScheduleProvider extends ChangeNotifier {
         ),
       ]..sort(
         (a, b) => a.startTime.compareTo(
-          b.endTime,
+          b.startTime,
         ),
       ),
-      ifAbsent: () => [schedule],   // 날짜에 해당되는 값이 없다면 새로운 리스트에 새로운 일정 하나만 추가
+      ifAbsent: () => [
+        schedule.copyWith(
+          id: savedSchedule,
+        ),
+      ],   // 날짜에 해당되는 값이 없다면 새로운 리스트에 새로운 일정 하나만 추가
     );
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+    debugPrint('Screen refresh (notifyListeners) complete!');
   }
 
   // 일정을 삭제하는 함수
