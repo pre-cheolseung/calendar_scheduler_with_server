@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 
+import 'package:uuid/uuid.dart';
+
 class ScheduleProvider extends ChangeNotifier {
   final ScheduleRepository repository;   // API 요청 로직을 담은 클래스
 
@@ -38,28 +40,51 @@ class ScheduleProvider extends ChangeNotifier {
   }) async {
     final targetDate = schedule.date;
     debugPrint('Requested schedule creation to the server: ${schedule.toJson()}');
-    final savedSchedule = await repository.createSchedule(schedule: schedule);   // POST 메서드 송신
-    debugPrint('Server response complete! Issued ID: $savedSchedule');
 
+    final uuid = Uuid();
+    final tempId = uuid.v4();   // 유일한 ID 값 생성
+    final newSchedule = schedule.copyWith(
+      id: tempId,   // 임시 ID 지정
+    );
+
+    // 긍정적 응답 구간
+    // 서버에서 응답을 받기 전에 캐시를 먼저 업데이트
     cache.update(
       targetDate,
-      // 현존하는 캐시 리스트 끝에 새로운 일정 추가
       (value) => [
         ...value,
-        schedule.copyWith(
-          id: savedSchedule,
-        ),
+        newSchedule,
       ]..sort(
         (a, b) => a.startTime.compareTo(
           b.startTime,
         ),
       ),
-      ifAbsent: () => [
-        schedule.copyWith(
-          id: savedSchedule,
-        ),
-      ],   // 날짜에 해당되는 값이 없다면 새로운 리스트에 새로운 일정 하나만 추가
+      ifAbsent: () => [newSchedule],
     );
+
+    notifyListeners();   // 캐시 업데이트 반영
+
+    try {
+      final savedSchedule = await repository.createSchedule(schedule: schedule);   // API 요청
+      debugPrint('Server response complete! Issued ID: $savedSchedule');
+
+      // 서버 응답 기반으로 캐시 업데이트
+      cache.update(
+        targetDate,
+        (value) => value.map((e) => e.id == tempId
+            ? e.copyWith(
+              id: savedSchedule,
+              )
+            : e)
+        .toList(),
+      );
+    } catch (e) {
+      // 삭제 실패 시 캐시 롤백
+      cache.update(
+        targetDate,
+        (value) => value.where((e) => e.id != tempId).toList(),
+      );
+    }
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
     debugPrint('Screen refresh (notifyListeners) complete!');

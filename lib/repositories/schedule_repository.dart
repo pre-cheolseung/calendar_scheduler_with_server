@@ -64,10 +64,10 @@ class ScheduleRepository {
         ),
       );
 
-      debugPrint('서버 실제 응답 데이터: ${resp.data}');
+      debugPrint('Server actual response data: ${resp.data}');
       return resp.data['id'].toString(); // 숫자/문자 상관없이 String으로 안전 변환
     } catch (e) {
-      debugPrint('서버 통신 에러 발생: $e');
+      debugPrint('Server communication error occurred: $e');
       rethrow;
     }
   }
