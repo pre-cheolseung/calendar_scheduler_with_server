@@ -1,21 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:calendar_scheduler/models/repeat_type.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
 
 import 'package:uuid/uuid.dart';
-
-// 일정 반복 주기
-enum RepeatType {
-  none('None'),
-  daily('Daily'),
-  weekdays('Weekdays'),
-  weekly('Weekly'),
-  monthly('Monthly');
-
-  final String label;
-  const RepeatType(this.label);
-}
 
 class ScheduleProvider extends ChangeNotifier {
   final ScheduleRepository repository;   // API 요청 로직을 담은 클래스
@@ -39,9 +28,15 @@ class ScheduleProvider extends ChangeNotifier {
   void getSchedules({
     required DateTime date,
   }) async {
-    final resp = await repository.getSchedules(date: date);   // GET 메서드 송신
+    final resp = await repository.getSchedules(date: date);   // API 요청
+    final sorted = _sortSchedules(resp);   // 시작 시간순(같으면 종료 시간순)으로 정렬
 
-    cache.update(date, (value) => resp, ifAbsent: () => resp);   // 선택한 날짜의 일정들 업데이트
+    // 선택한 날짜의 일정들 업데이트
+    cache.update(
+      date,
+      (value) => sorted,
+      ifAbsent: () => sorted,
+    );
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
@@ -63,11 +58,7 @@ class ScheduleProvider extends ChangeNotifier {
     // 서버에서 응답을 받기 전에 캐시를 먼저 업데이트
     cache.update(
       targetDate,
-      (value) => [...value, newSchedule]..sort(
-        (a, b) => a.startTime.compareTo(
-          b.startTime,
-        ),
-      ),
+      (value) => _sortSchedules([...value, newSchedule]),
       ifAbsent: () => [newSchedule],
     );
 
@@ -151,11 +142,7 @@ class ScheduleProvider extends ChangeNotifier {
     } catch (e) {
       cache.update(
         date,
-        (value) => [...value, targetSchedule]..sort(
-          (a, b) => a.startTime.compareTo(
-            b.startTime,
-          ),
-        ),
+        (value) => _sortSchedules([...value, targetSchedule]),
       );
     }
 
@@ -169,6 +156,18 @@ class ScheduleProvider extends ChangeNotifier {
     selectedDate = date;   // 현재 선택된 날짜를 매개변수로 입력받은 날짜로 변경
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
+
+  // 시작 시간순(같으면 종료 시간순)으로 정렬하는 공통 함수
+  List<ScheduleModel> _sortSchedules(List<ScheduleModel> schedules) {
+    return schedules
+      ..sort((a, b) {
+        final startCompare = a.startTime.compareTo(b.startTime);
+
+        if (startCompare != 0) return startCompare;
+
+        return a.endTime.compareTo(b.endTime);
+      });
   }
 
   // 시작일부터 종료일까지 반복 주기에 맞는 날짜 리스트 생성

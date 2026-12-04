@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/consts/colors.dart';
+import 'package:calendar_scheduler/models/repeat_type.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/custom_text_field.dart';
 import 'package:calendar_scheduler/widgets/custom_time_picker.dart';
+import 'package:calendar_scheduler/widgets/repeat_selector.dart';
 
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 // 일정 BottomSheet
@@ -116,87 +117,21 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                 ),
                 const SizedBox(height: 12.0),
                 // 일정 반복 주기 선택 영역
-                const Text(
-                  'Repeat',
-                  style: TextStyle(
-                    color: PRIMARY_COLOR,
-                    fontWeight: FontWeight.w600,
-                  ),
+                RepeatSelector(
+                  selectedDate: widget.selectedDate,
+                  repeatType: _repeatType,
+                  repeatEndDate: _repeatEndDate,
+                  onRepeatTypeChanged: (type) {
+                    setState(() {
+                      _repeatType = type;
+                    });
+                  },
+                  onEndDateChanged: (date) {
+                    setState(() {
+                      _repeatEndDate = date;
+                    });
+                  },
                 ),
-                const SizedBox(height: 4.0),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: RepeatType.values.map((type) {
-                      final isSelected = _repeatType == type;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8.0),
-                        child: ChoiceChip(
-                          label: Text(type.label),
-                          selected: isSelected,
-                          selectedColor: PRIMARY_COLOR,
-                          labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : Colors.black87,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          onSelected: (_) {
-                            setState(() {
-                              _repeatType = type;
-                            });
-                          },
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                // '안 함'이 아닐 때만 종료 날짜 선택 버튼 표시
-                if (_repeatType != RepeatType.none) ...[
-                  const SizedBox(height: 8.0),
-                  InkWell(
-                    onTap: _pickRepeatEndDate,
-                    borderRadius: BorderRadius.circular(8.0),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14.0,
-                        vertical: 12.0,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F6F8),
-                        borderRadius: BorderRadius.circular(12.0),
-                        border: Border.all(
-                          color: Colors.grey.shade200,
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'End date',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                DateFormat('yyyy-MM-dd').format(_repeatEndDate),
-                                style: const TextStyle(
-                                  color: PRIMARY_COLOR,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: 4.0),
-                              const Icon(
-                                Icons.calendar_today,
-                                color: PRIMARY_COLOR,
-                                size: 16.0,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 12.0),
                 Expanded(
                   child: CustomTextField(
@@ -236,29 +171,6 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
         ),
       ),
     );
-  }
-
-  // 일정 반복 종료 날짜 선택 달력 팝업
-  Future<void> _pickRepeatEndDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _repeatEndDate.isBefore(widget.selectedDate)
-          ? widget.selectedDate
-          : _repeatEndDate,
-      firstDate: widget.selectedDate,
-      // 과도한 데이터 생성 방지를 위해 최대 1년 후까지만 선택 허용
-      lastDate: DateTime(
-        widget.selectedDate.year + 1,
-        widget.selectedDate.month,
-        widget.selectedDate.day,
-      ),
-    );
-
-    if (picked != null) {
-      setState(() {
-        _repeatEndDate = DateTime.utc(picked.year, picked.month, picked.day);
-      });
-    }
   }
 
   void onSavePressed(BuildContext context) async {
