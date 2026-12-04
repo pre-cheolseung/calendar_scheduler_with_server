@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
+import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
+import 'package:calendar_scheduler/widgets/delete_schedule_dialog.dart';
+import 'package:calendar_scheduler/widgets/home_top_bar.dart';
 import 'package:calendar_scheduler/widgets/main_calendar.dart';
 import 'package:calendar_scheduler/widgets/schedule_bottom_sheet.dart';
 import 'package:calendar_scheduler/widgets/schedule_card.dart';
@@ -46,69 +49,20 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           children: [
             // 상단 유틸리티 바 (Today 이동 버튼 + 일정 검색 버튼)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 4.0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // 선택된 날짜가 오늘이 아닐 때만 'Today' 버튼 표시
-                  if (!_isToday(selectedDate))
-                    InkWell(
-                      onTap: () {
-                        final now = DateTime.now();
-                        final today = DateTime.utc(now.year, now.month, now.day);
-                        onDaySelected(today, today, context);
-                      },
-                      borderRadius: BorderRadius.circular(20.0),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12.0,
-                          vertical: 6.0,
-                        ),
-                        decoration: BoxDecoration(
-                          color: PRIMARY_COLOR.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(20.0),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.today,
-                              color: PRIMARY_COLOR,
-                              size: 15.0,
-                            ),
-                            SizedBox(width: 4.0),
-                            Text(
-                              'Today',
-                              style: TextStyle(
-                                color: PRIMARY_COLOR,
-                                fontSize: 13.0,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  // 우측 일정 검색 버튼
-                  IconButton(
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        backgroundColor: Colors.transparent,
-                        isScrollControlled: true,
-                        builder: (_) => const ScheduleSearchSheet(),
-                      );
-                    },
-                    icon: const Icon(Icons.search, color: Colors.black87),
-                    tooltip: 'Search schedules',
-                  ),
-                ],
-              ),
+            HomeTopBar(
+              selectedDate: selectedDate,
+              onTodayPressed: () {
+                final today = RepeatDateHelper.normalizeDate(DateTime.now());
+                onDaySelected(today, today, context);
+              },
+              onSearchPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  isScrollControlled: true,
+                  builder: (_) => const ScheduleSearchSheet(),
+                );
+              },
             ),
             // 달력 위젯 (일정이 있는 날짜에 마커 점 표시)
             MainCalendar(
@@ -148,7 +102,7 @@ class HomeScreen extends StatelessWidget {
                         return true;
                       }
 
-                      final result = await _showDeleteDialog(context);
+                      final result = await DeleteScheduleDialog.show(context);
                       if (result == null) return false;
 
                       deleteAll = (result == 'All');
@@ -228,72 +182,5 @@ class HomeScreen extends StatelessWidget {
 
     provider.changeSelectedDate(date: selectedDate);
     provider.getSchedules(date: selectedDate);
-  }
-
-  // 선택된 날짜가 오늘인지 확인하는 함수
-  bool _isToday(DateTime date) {
-    final now = DateTime.now();
-    return date.year == now.year &&
-          date.month == now.month &&
-          date.day == now.day;
-  }
-
-  // 반복 일정 삭제 선택 팝업
-  Future<String?> _showDeleteDialog(BuildContext context) {
-    return showDialog<String>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
-          ),
-          title: const Text(
-            'Delete Schedule',
-            style: TextStyle(
-              fontSize: 18.0,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text(
-            'This looks like a recurring schedule.\n'
-            'How would you like to delete it?',
-            style: TextStyle(
-              fontSize: 14.0,
-              color: Colors.black87,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(null),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.grey),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop('Single'),
-              child: const Text(
-                'This only',
-                style: TextStyle(
-                  color: PRIMARY_COLOR,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop('All'),
-              child: const Text(
-                'All recurring',
-                style: TextStyle(
-                  color: Color(0xFFFF3B30),   // iOS 표준 시스템 레드
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
   }
 }

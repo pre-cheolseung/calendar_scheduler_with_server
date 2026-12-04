@@ -7,6 +7,7 @@ import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/custom_snack_bar.dart';
 import 'package:calendar_scheduler/widgets/custom_text_field.dart';
 import 'package:calendar_scheduler/widgets/custom_time_picker.dart';
+import 'package:calendar_scheduler/widgets/loading_overlay.dart';
 import 'package:calendar_scheduler/widgets/repeat_selector.dart';
 
 import 'package:provider/provider.dart';
@@ -213,40 +214,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                   ),
                 ),
                 // 로딩 중일 때 전체 화면 터치 차단 및 중앙 프로그레스 바 표시
-                if (_isLoading)
-                  Positioned.fill(
-                    child: AbsorbPointer(
-                      child: Container(
-                        color: Colors.black26,
-                        child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.all(24.0),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16.0),
-                            ),
-                            child: const Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                CircularProgressIndicator(
-                                  color: PRIMARY_COLOR,
-                                ),
-                                SizedBox(height: 16.0),
-                                Text(
-                                  'Saving schedules...',
-                                  style: TextStyle(
-                                    color: Colors.black87,
-                                    fontSize: 14.0,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                if (_isLoading) const LoadingOverlay(),
               ],
             );
           },

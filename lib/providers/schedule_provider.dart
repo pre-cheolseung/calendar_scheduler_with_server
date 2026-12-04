@@ -3,19 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:calendar_scheduler/models/repeat_type.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/repositories/schedule_repository.dart';
+import 'package:calendar_scheduler/utils/repeat_date_helper.dart';
 
 import 'package:uuid/uuid.dart';
 
 class ScheduleProvider extends ChangeNotifier {
   final ScheduleRepository repository;   // API 요청 로직을 담은 클래스
 
-  // 선택한 날짜
-  DateTime selectedDate = DateTime.utc(
-    DateTime.now().year,
-    DateTime.now().month,
-    DateTime.now().day,
-  );
-
+  DateTime selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 선택한 날짜
   Map<DateTime, List<ScheduleModel>> cache = {};   // 일정 정보를 저장해 둘 변수
   final Set<String> _deletingIds = {};   // 현재 서버에서 삭제 진행 중인 일정 ID 목록
 
@@ -31,12 +26,12 @@ class ScheduleProvider extends ChangeNotifier {
     required DateTime date,
   }) async {
     // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
-    final targetDate = DateTime.utc(date.year, date.month, date.day);
+    final targetDate = RepeatDateHelper.normalizeDate(date);
     final resp = await repository.getSchedules(date: targetDate);   // API 요청
 
     // 삭제 진행 중인 일정이 서버 응답에 섞여 와도 화면에 다시 나타나지 않게 차단
     final filtered = resp.where((e) => !_deletingIds.contains(e.id)).toList();
-    final sorted = _sortSchedules(filtered);   // 시작 시간순(같으면 종료 시간순)으로 정렬
+    final sorted = RepeatDateHelper.sortSchedules(filtered);   // 시작 시간순(같으면 종료 시간순)으로 정렬
 
     // 선택한 날짜의 일정들 업데이트
     cache.update(
@@ -53,11 +48,7 @@ class ScheduleProvider extends ChangeNotifier {
     required ScheduleModel schedule,
   }) async {
     // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
-    final targetDate = DateTime.utc(
-      schedule.date.year,
-      schedule.date.month,
-      schedule.date.day,
-    );
+    final targetDate = RepeatDateHelper.normalizeDate(schedule.date);
     // debugPrint('Requested schedule creation to the server: ${schedule.toJson()}');
 
     final uuid = Uuid();
@@ -71,7 +62,7 @@ class ScheduleProvider extends ChangeNotifier {
     // 서버에서 응답을 받기 전에 캐시를 먼저 업데이트
     cache.update(
       targetDate,
-      (value) => _sortSchedules([...value, newSchedule]),      // 시작 시간순(같으면 종료 시간순)으로 정렬
+      (value) => RepeatDateHelper.sortSchedules([...value, newSchedule]),      // 시작 시간순(같으면 종료 시간순)으로 정렬
       ifAbsent: () => [newSchedule],
     );
 
@@ -114,12 +105,11 @@ class ScheduleProvider extends ChangeNotifier {
     // 반복 안 함이면 기존 단일 생성 함수만 실행
     if (repeatType == RepeatType.none) {
       await createSchedule(schedule: baseSchedule);
-
       return;
     }
 
     // 시작일부터 종료일까지 반복 주기에 맞는 날짜 리스트 생성
-    final dates = _generateRepeatDates(
+    final dates = RepeatDateHelper.generateRepeatDates(
       startDate: baseSchedule.date,
       endDate: endDate,
       repeatType: repeatType,
@@ -129,19 +119,14 @@ class ScheduleProvider extends ChangeNotifier {
 
     final uuid = Uuid();
     // 각 날짜별 임시 일정 생성 (tempId 매핑)
-    final List<({DateTime date, String tempId, ScheduleModel tempSchedule})> items =
-        dates.map((date) {
-      final normalizedDate = DateTime.utc(date.year, date.month, date.day);
+    final items = dates.map((date) {
+      final normalizedDate = RepeatDateHelper.normalizeDate(date);
       final tempId = uuid.v4();
       final tempSchedule = baseSchedule.copyWith(
         id: tempId,
         date: normalizedDate,
       );
-      return (
-        date: normalizedDate,
-        tempId: tempId,
-        tempSchedule: tempSchedule,
-      );
+      return (date: normalizedDate, tempId: tempId, tempSchedule: tempSchedule);
     }).toList();
 
     // 긍정적 응답 구간
@@ -149,7 +134,7 @@ class ScheduleProvider extends ChangeNotifier {
     for (final item in items) {
       cache.update(
         item.date,
-        (value) => _sortSchedules([...value, item.tempSchedule]),      // 시작 시간순(같으면 종료 시간순)으로 정렬
+        (value) => RepeatDateHelper.sortSchedules([...value, item.tempSchedule]),      // 시작 시간순(같으면 종료 시간순)으로 정렬
         ifAbsent: () => [item.tempSchedule],
       );
     }
@@ -158,6 +143,7 @@ class ScheduleProvider extends ChangeNotifier {
 
     // 서버 부하를 막기 위해 5개씩 묶어서 병렬(Future.wait) 전송
     const chunkSize = 5;
+
     for (int i = 0; i < items.length; i += chunkSize) {
       final chunk = items.sublist(
         i,
@@ -195,11 +181,7 @@ class ScheduleProvider extends ChangeNotifier {
     required ScheduleModel newSchedule,
   }) async {
     // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
-    final targetDate = DateTime.utc(
-      oldSchedule.date.year,
-      oldSchedule.date.month,
-      oldSchedule.date.day,
-    );
+    final targetDate = RepeatDateHelper.normalizeDate(oldSchedule.date);
 
     final uuid = Uuid();
     final tempId = uuid.v4();
@@ -210,7 +192,7 @@ class ScheduleProvider extends ChangeNotifier {
     cache.update(
       targetDate,
       // 시작 시간순(같으면 종료 시간순)으로 정렬
-      (value) => _sortSchedules(
+      (value) => RepeatDateHelper.sortSchedules(
         value
           .map((e) => e.id == oldSchedule.id
             ? tempSchedule
@@ -244,7 +226,7 @@ class ScheduleProvider extends ChangeNotifier {
       cache.update(
         targetDate,
         // 시작 시간순(같으면 종료 시간순)으로 정렬
-        (value) => _sortSchedules(
+        (value) => RepeatDateHelper.sortSchedules(
           value
             .map((e) => e.id == tempId
                 ? oldSchedule
@@ -265,7 +247,7 @@ class ScheduleProvider extends ChangeNotifier {
     required DateTime date,
   }) async {
     // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
-    final targetDate = DateTime.utc(date.year, date.month, date.day);
+    final targetDate = RepeatDateHelper.normalizeDate(date);
     // 삭제할 일정 기억 (일치하는 항목이 없어도 에러 없이 null 반환)
     final targetSchedule = cache[targetDate]?.where((e) => e.id == id).firstOrNull;
 
@@ -287,7 +269,7 @@ class ScheduleProvider extends ChangeNotifier {
       if (targetSchedule != null) {
         cache.update(
           targetDate,
-          (value) => _sortSchedules([...value, targetSchedule]),   // 시작 시간순(같으면 종료 시간순)으로 정렬
+          (value) => RepeatDateHelper.sortSchedules([...value, targetSchedule]),   // 시작 시간순(같으면 종료 시간순)으로 정렬
           ifAbsent: () => [targetSchedule],
         );
       }
@@ -308,7 +290,6 @@ class ScheduleProvider extends ChangeNotifier {
             item.endTime == target.endTime &&
             item.content == target.content) {
           matchCount++;
-          
           if (matchCount >= 2) return true;
         }
       }
@@ -350,10 +331,13 @@ class ScheduleProvider extends ChangeNotifier {
 
     // 5개씩 묶어서 병렬로 서버 삭제 (실패한 항목만 원래 날짜로 복구)
     const chunkSize = 5;
+
     for (int i = 0; i < targetsToDelete.length; i += chunkSize) {
       final chunk = targetsToDelete.sublist(
         i,
-        i + chunkSize > targetsToDelete.length ? targetsToDelete.length : i + chunkSize,
+        i + chunkSize > targetsToDelete.length
+            ? targetsToDelete.length
+            : i + chunkSize,
       );
 
       await Future.wait(
@@ -361,14 +345,10 @@ class ScheduleProvider extends ChangeNotifier {
           try {
             await repository.deleteSchedule(id: item.id);
           } catch (e) {
-            final normalizedDate = DateTime.utc(
-              item.date.year,
-              item.date.month,
-              item.date.day,
-            );
+            final normalizedDate = RepeatDateHelper.normalizeDate(item.date);
             cache.update(
               normalizedDate,
-              (value) => _sortSchedules([...value, item]),   // 시작 시간순(같으면 종료 시간순)으로 정렬
+              (value) => RepeatDateHelper.sortSchedules([...value, item]),   // 시작 시간순(같으면 종료 시간순)으로 정렬
               ifAbsent: () => [item],
             );
           } finally {
@@ -394,7 +374,6 @@ class ScheduleProvider extends ChangeNotifier {
   // 캐시에 저장된 일정 중 키워드가 포함된 일정 검색
   List<ScheduleModel> searchSchedules(String query) {
     final trimmed = query.trim().toLowerCase();
-
     if (trimmed.isEmpty) return [];
 
     final List<ScheduleModel> results = [];
@@ -410,66 +389,10 @@ class ScheduleProvider extends ChangeNotifier {
     // 날짜순에서 시작 시간순으로 정렬
     results.sort((a, b) {
       final dateCompare = a.date.compareTo(b.date);
-
       if (dateCompare != 0) return dateCompare;
-
       return a.startTime.compareTo(b.startTime);
     });
 
     return results;
-  }
-
-  // 시작 시간순(같으면 종료 시간순)으로 정렬하는 공통 함수
-  List<ScheduleModel> _sortSchedules(List<ScheduleModel> schedules) {
-    return schedules
-      ..sort((a, b) {
-        final startCompare = a.startTime.compareTo(b.startTime);
-
-        if (startCompare != 0) return startCompare;
-
-        return a.endTime.compareTo(b.endTime);
-      });
-  }
-
-  // 시작일부터 종료일까지 반복 주기에 맞는 날짜 리스트 생성
-  List<DateTime> _generateRepeatDates({
-    required DateTime startDate,
-    required DateTime endDate,
-    required RepeatType repeatType,
-  }) {
-    final List<DateTime> dates = [];
-    final start = DateTime.utc(startDate.year, startDate.month, startDate.day);
-    final end = DateTime.utc(endDate.year, endDate.month, endDate.day);
-
-    DateTime current = start;
-    int monthOffset = 0;
-
-    while (!current.isAfter(end)) {
-      if (repeatType == RepeatType.weekdays) {
-        // 월요일(1) ~ 금요일(5)인 경우만 추가
-        if (current.weekday >= DateTime.monday && current.weekday <= DateTime.friday) {
-          dates.add(current);
-        }
-        current = DateTime.utc(current.year, current.month, current.day + 1);
-      } else if (repeatType == RepeatType.daily) {
-        dates.add(current);
-        current = DateTime.utc(current.year, current.month, current.day + 1);
-      } else if (repeatType == RepeatType.weekly) {
-        dates.add(current);
-        current = DateTime.utc(current.year, current.month, current.day + 7);
-      } else if (repeatType == RepeatType.monthly) {
-        dates.add(current);
-        monthOffset++;
-        // 매월 반복 시 31일 -> 2월 28일처럼 말일 초과 보정
-        final targetYear = start.year + (start.month + monthOffset - 1) ~/ 12;
-        final targetMonth = (start.month + monthOffset - 1) % 12 + 1;
-        final lastDayOfTargetMonth = DateTime.utc(targetYear, targetMonth + 1, 0).day;
-        final clampedDay = start.day > lastDayOfTargetMonth ? lastDayOfTargetMonth : start.day;
-
-        current = DateTime.utc(targetYear, targetMonth, clampedDay);
-      }
-    }
-
-    return dates;
   }
 }
