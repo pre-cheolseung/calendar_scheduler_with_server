@@ -61,4 +61,21 @@ class RepeatDateHelper {
 
     return dates;
   }
+
+  // 선택된 날짜가 속한 주(일요일 ~ 토요일)의 7일 날짜 리스트 반환
+  static List<DateTime> getWeekDays(DateTime selectedDate) {
+    final normalized = normalizeDate(selectedDate);
+    // DateTime.sunday는 7이므로, % 7을 하면 일요일 = 0, 월요일 = 1 ... 토요일 = 6
+    final daysFromSunday = normalized.weekday % 7;
+    final sunday = DateTime.utc(
+      normalized.year,
+      normalized.month,
+      normalized.day - daysFromSunday,
+    );
+
+    return List.generate(
+      7,
+      (index) => DateTime.utc(sunday.year, sunday.month, sunday.day + index),
+    );
+  }
 }
