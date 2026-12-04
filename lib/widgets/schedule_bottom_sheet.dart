@@ -88,9 +88,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                             // color 대신 decoration으로 배경색과 상단 둥근 모서리 지정
                             decoration: const BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(20.0),
-                              ),
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
                             ),
                             // 키보드와 일정 반복 UI 공간 확보를 위해 높이를 화면의 62%로 조정
                             height: MediaQuery.of(context).size.height * 0.62 + bottomInset,

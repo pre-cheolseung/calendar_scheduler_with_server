@@ -5,6 +5,7 @@ import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/main_calendar.dart';
 import 'package:calendar_scheduler/widgets/schedule_bottom_sheet.dart';
 import 'package:calendar_scheduler/widgets/schedule_card.dart';
+import 'package:calendar_scheduler/widgets/schedule_search_sheet.dart';
 import 'package:calendar_scheduler/widgets/today_banner.dart';
 
 import 'package:provider/provider.dart';   // Provider 호출
@@ -44,6 +45,71 @@ class HomeScreen extends StatelessWidget {
         // 달력과 리스트를 세로로 배치
         child: Column(
           children: [
+            // 상단 유틸리티 바 (Today 이동 버튼 + 일정 검색 버튼)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 4.0,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // 선택된 날짜가 오늘이 아닐 때만 'Today' 버튼 표시
+                  if (!_isToday(selectedDate))
+                    InkWell(
+                      onTap: () {
+                        final now = DateTime.now();
+                        final today = DateTime.utc(now.year, now.month, now.day);
+                        onDaySelected(today, today, context);
+                      },
+                      borderRadius: BorderRadius.circular(20.0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12.0,
+                          vertical: 6.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: PRIMARY_COLOR.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(20.0),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.today,
+                              color: PRIMARY_COLOR,
+                              size: 15.0,
+                            ),
+                            SizedBox(width: 4.0),
+                            Text(
+                              'Today',
+                              style: TextStyle(
+                                color: PRIMARY_COLOR,
+                                fontSize: 13.0,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  // 우측 일정 검색 버튼
+                  IconButton(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        backgroundColor: Colors.transparent,
+                        isScrollControlled: true,
+                        builder: (_) => const ScheduleSearchSheet(),
+                      );
+                    },
+                    icon: const Icon(Icons.search, color: Colors.black87),
+                    tooltip: 'Search schedules',
+                  ),
+                ],
+              ),
+            ),
             // 달력 위젯 (일정이 있는 날짜에 마커 점 표시)
             MainCalendar(
               selectedDate: selectedDate,   // 선택된 날짜를 전달
@@ -162,6 +228,14 @@ class HomeScreen extends StatelessWidget {
 
     provider.changeSelectedDate(date: selectedDate);
     provider.getSchedules(date: selectedDate);
+  }
+
+  // 선택된 날짜가 오늘인지 확인하는 함수
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+          date.month == now.month &&
+          date.day == now.day;
   }
 
   // 반복 일정 삭제 선택 팝업

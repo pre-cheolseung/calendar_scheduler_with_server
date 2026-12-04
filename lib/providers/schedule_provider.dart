@@ -30,7 +30,7 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> getSchedules({
     required DateTime date,
   }) async {
-    // cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
+    // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
     final targetDate = DateTime.utc(date.year, date.month, date.day);
     final resp = await repository.getSchedules(date: targetDate);   // API 요청
 
@@ -52,7 +52,7 @@ class ScheduleProvider extends ChangeNotifier {
   Future<void> createSchedule({
     required ScheduleModel schedule,
   }) async {
-    // cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
+    // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
     final targetDate = DateTime.utc(
       schedule.date.year,
       schedule.date.month,
@@ -194,7 +194,7 @@ class ScheduleProvider extends ChangeNotifier {
     required ScheduleModel oldSchedule,
     required ScheduleModel newSchedule,
   }) async {
-    // cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
+    // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
     final targetDate = DateTime.utc(
       oldSchedule.date.year,
       oldSchedule.date.month,
@@ -264,7 +264,7 @@ class ScheduleProvider extends ChangeNotifier {
     required String id,
     required DateTime date,
   }) async {
-    // cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
+    // Cache 키와 100% 일치하도록 DateTime.utc로 날짜 정규화
     final targetDate = DateTime.utc(date.year, date.month, date.day);
     // 삭제할 일정 기억 (일치하는 항목이 없어도 에러 없이 null 반환)
     final targetSchedule = cache[targetDate]?.where((e) => e.id == id).firstOrNull;
@@ -385,9 +385,38 @@ class ScheduleProvider extends ChangeNotifier {
   void changeSelectedDate({
     required DateTime date,
   }) {
-    selectedDate = date;   // 현재 선택된 날짜를 매개변수로 입력받은 날짜로 변경
+    // Cache 키와 100% 일치하도록 DateTime.utc로 정규화
+    selectedDate = DateTime.utc(date.year, date.month, date.day);   // 현재 선택된 날짜를 매개변수로 입력받은 날짜로 변경
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+  }
+
+  // 캐시에 저장된 일정 중 키워드가 포함된 일정 검색
+  List<ScheduleModel> searchSchedules(String query) {
+    final trimmed = query.trim().toLowerCase();
+
+    if (trimmed.isEmpty) return [];
+
+    final List<ScheduleModel> results = [];
+
+    for (final schedules in cache.values) {
+      for (final item in schedules) {
+        if (item.content.toLowerCase().contains(trimmed)) {
+          results.add(item);
+        }
+      }
+    }
+
+    // 날짜순에서 시작 시간순으로 정렬
+    results.sort((a, b) {
+      final dateCompare = a.date.compareTo(b.date);
+
+      if (dateCompare != 0) return dateCompare;
+
+      return a.startTime.compareTo(b.startTime);
+    });
+
+    return results;
   }
 
   // 시작 시간순(같으면 종료 시간순)으로 정렬하는 공통 함수
