@@ -70,6 +70,10 @@ class HomeScreen extends StatelessWidget {
               // 날짜가 선택될 때마다 실행할 함수
               onDaySelected: (selectedDate, focusedDate) =>
                 onDaySelected(selectedDate, focusedDate, context),
+              // 달력을 좌우로 넘겨 다른 달로 이동할 때도 해당 월 전체 일정 수신
+              onPageChanged: (focusedDay) {
+                provider.getSchedulesForMonth(focusedDay);
+              },
               // 해당 날짜 캐시에 일정이 있으면 리스트 반환 (달력에 점 표시)
               eventLoader: (day) {
                 final normalizedDate = DateTime.utc(day.year, day.month, day.day);

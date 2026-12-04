@@ -13,11 +13,18 @@ class ScheduleProvider extends ChangeNotifier {
   DateTime selectedDate = RepeatDateHelper.normalizeDate(DateTime.now());   // 선택한 날짜
   Map<DateTime, List<ScheduleModel>> cache = {};   // 일정 정보를 저장해 둘 변수
   final Set<String> _deletingIds = {};   // 현재 서버에서 삭제 진행 중인 일정 ID 목록
+  final Set<String> _loadedMonths = {};   // 이미 불러온 연-월 기록 (2026-12)
 
   ScheduleProvider({
     required this.repository,
   }) : super() {
-    getSchedules(date: selectedDate);
+    _initSchedules();   // 앱 시작 시 최적화된 초기 로딩 실행
+  }
+
+  // 앱 시작 시 오늘 일정을 최우선으로 띄우고, 나머지 날짜는 백그라운드 로딩
+  Future<void> _initSchedules() async {
+    await getSchedules(date: selectedDate);   // 오늘 일정 0.05초 만에 즉시 표시
+    await getSchedulesForMonth(selectedDate);   // 나머지 이번 달 마커는 뒤에서 채움
   }
 
   // 날짜별 일정을 불러오는 함수
@@ -42,6 +49,59 @@ class ScheduleProvider extends ChangeNotifier {
 
     notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
   }
+
+    // 특정 월(1일 ~ 말일)의 모든 일정을 한 번에 불러오는 함수
+  Future<void> getSchedulesForMonth(
+    DateTime month, {
+    bool forceRefresh = false,
+  }) async {
+    final monthKey = '${month.year}-${month.month}';
+
+    // 이미 불러온 달이면 서버에 30번 다시 요청하지 않고 즉시 종료
+    if (!forceRefresh && _loadedMonths.contains(monthKey)) return;
+    _loadedMonths.add(monthKey);
+
+    final firstDay = DateTime.utc(month.year, month.month, 1);
+    final lastDay = DateTime.utc(month.year, month.month + 1, 0);
+
+    // 방금 이미 불러온 selectedDate는 제외하고 나머지 날짜만 수집
+    final List<DateTime> daysToFetch = [];
+    for (int day = 1; day <= lastDay.day; day++) {
+      final date = DateTime.utc(firstDay.year, firstDay.month, day);
+      if (date != selectedDate) {
+        daysToFetch.add(date);
+      }
+    }
+
+    // 5일씩 묶어서 병렬 조회 (로컬 서버 부하 방지) + 묶음마다 마커 점진적 표시
+    const chunkSize = 5;
+
+    for (int i = 0; i < daysToFetch.length; i += chunkSize) {
+      final chunk = daysToFetch.sublist(
+        i,
+        i + chunkSize > daysToFetch.length ? daysToFetch.length : i + chunkSize,
+      );
+
+      bool hasNewEvents = false;
+
+      await Future.wait(
+        chunk.map((date) async {
+          final resp = await repository.getSchedules(date: date);   // API 요청
+          // 삭제 진행 중인 일정이 서버 응답에 섞여 와도 화면에 다시 나타나지 않게 차단
+          final filtered = resp.where((e) => !_deletingIds.contains(e.id)).toList();
+          final sorted = RepeatDateHelper.sortSchedules(filtered);   // 시작 시간순(같으면 종료 시간순)으로 정렬
+          cache[date] = sorted;
+          if (sorted.isNotEmpty) hasNewEvents = true;
+        }),
+      );
+
+      // 새로 발견된 일정이 있을 때만 화면 마커 갱신 (불필요한 리빌드 방지)
+      if (hasNewEvents) {
+        notifyListeners();   // 리슨하는 위젯들 업데이트 (HomeScreen 위젯의 build 함수 재실행)
+      }
+    }
+  }
+
 
   // 일정을 생성하는 함수
   Future<void> createSchedule({

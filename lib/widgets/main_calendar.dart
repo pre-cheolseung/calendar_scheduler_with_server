@@ -8,6 +8,7 @@ import 'package:table_calendar/table_calendar.dart';
 class MainCalendar extends StatelessWidget {
   final DateTime selectedDate;   // 선택된 날짜
   final OnDaySelected onDaySelected;   // 날짜 선택 시 실행할 함수
+  final void Function(DateTime focusedDay)? onPageChanged;   // 달력 페이지(월) 이동 감지
   final List<dynamic> Function(DateTime day)? eventLoader;   // 이벤트 로더 (일정 유무 표시)
 
   const MainCalendar({
@@ -15,6 +16,7 @@ class MainCalendar extends StatelessWidget {
 
     required this.selectedDate,
     required this.onDaySelected,
+    this.onPageChanged,
     this.eventLoader,
   });
 
@@ -40,6 +42,7 @@ class MainCalendar extends StatelessWidget {
             // locale: 'ko_kr',   // 한국어로 언어 변경
             rowHeight: 56.0,   // 숫자와 점 사이 공간 확보
             onDaySelected: onDaySelected,
+            onPageChanged: onPageChanged,
             eventLoader: eventLoader,   // 달력에 이벤트 로더 연결
             // 날짜 선택 시 실행할 함수
             selectedDayPredicate: (date) =>   // 선택된 날짜를 구분할 로직
