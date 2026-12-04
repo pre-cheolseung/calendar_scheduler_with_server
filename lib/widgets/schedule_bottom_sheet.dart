@@ -4,6 +4,7 @@ import 'package:calendar_scheduler/consts/colors.dart';
 import 'package:calendar_scheduler/models/schedule_model.dart';
 import 'package:calendar_scheduler/providers/schedule_provider.dart';
 import 'package:calendar_scheduler/widgets/custom_text_field.dart';
+import 'package:calendar_scheduler/widgets/custom_time_picker.dart';
 
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -25,9 +26,10 @@ class ScheduleBottomSheet extends StatefulWidget {
 class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
   final GlobalKey<FormState> formKey = GlobalKey();   // 폼 상태를 관리하는 키
 
-  int? startTime;   // 시작 시간 저장 변수
-  int? endTime;   // 종료 시간 저장 변수
+  int startTime = 9;   // 시작 시간 저장 변수
+  int endTime = 10;   // 종료 시간 저장 변수
   String? content;   // 일정 내용 저장 변수
+
   RepeatType _repeatType = RepeatType.none;   // 선택된 일정 반복 주기
   late DateTime _repeatEndDate;   // 일정 반복 종료 날짜
 
@@ -55,9 +57,7 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
           // color 대신 decoration으로 배경색과 상단 둥근 모서리 지정
           decoration: const BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(20.0),
-            ),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20.0)),
           ),
           // 키보드와 일정 반복 UI 공간 확보를 위해 높이를 화면의 62%로 조정
           height: MediaQuery.of(context).size.height * 0.62 + bottomInset,
@@ -86,24 +86,30 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
+                      child: CustomTimePicker(
                         label: 'Start time',
-                        isTime: true,
-                        onSaved: (String? val) {
-                          startTime = int.parse(val!);   // 저장이 실행되면 startTime 변수에 텍스트 필드 값 저장
+                        selectedHour: startTime,
+                        onChanged: (pickedHour) {
+                          setState(() {
+                            startTime = pickedHour;
+                            // 종료 시간이 시작 시간보다 이르면 자동으로 +1시간 보정
+                            if (endTime <= startTime && startTime < 24) {
+                              endTime = startTime + 1;
+                            }
+                          });
                         },
-                        validator: timeValidator,   // 검증 함수
                       ),
                     ),
                     const SizedBox(width: 16.0),
                     Expanded(
-                      child: CustomTextField(
+                      child: CustomTimePicker(
                         label: 'End time',
-                        isTime: true,
-                        onSaved: (String? val) {
-                          endTime = int.parse(val!);   // 저장이 실행되면 endTime 변수에 텍스트 필드 값 저장
+                        selectedHour: endTime,
+                        onChanged: (pickedHour) {
+                          setState(() {
+                            endTime = pickedHour;
+                          });
                         },
-                        validator: timeValidator,   // 검증 함수
                       ),
                     ),
                   ],
@@ -151,12 +157,16 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
                     borderRadius: BorderRadius.circular(8.0),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12.0,
-                        vertical: 10.0
+                        horizontal: 14.0,
+                        vertical: 12.0,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8.0),
+                        color: const Color(0xFFF5F6F8),
+                        borderRadius: BorderRadius.circular(12.0),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.0,
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -264,8 +274,8 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
         baseSchedule: ScheduleModel(
           id: 'new_model',   // 임시 ID (어떤 값을 넣어도 서버에서 자동으로 생성된 값으로 대체)
           date: widget.selectedDate,
-          startTime: startTime!,
-          endTime: endTime!,
+          startTime: startTime,
+          endTime: endTime,
           content: content!,
         ),
         repeatType: _repeatType,
@@ -304,3 +314,4 @@ class _ScheduleBottomSheetState extends State<ScheduleBottomSheet> {
     return null;
   }
 }
+
