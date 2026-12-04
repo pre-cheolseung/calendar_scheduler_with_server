@@ -8,10 +8,14 @@ import 'package:table_calendar/table_calendar.dart';
 class MainCalendar extends StatelessWidget {
   final DateTime selectedDate;   // 선택된 날짜
   final OnDaySelected onDaySelected;   // 날짜 선택 시 실행할 함수
+  final List<dynamic> Function(DateTime day)? eventLoader;   // 이벤트 로더 (일정 유무 표시)
 
-  const MainCalendar({super.key, 
+  const MainCalendar({
+    super.key,
+
     required this.selectedDate,
     required this.onDaySelected,
+    this.eventLoader,
   });
 
   @override
@@ -35,6 +39,7 @@ class MainCalendar extends StatelessWidget {
           child: TableCalendar(
             // locale: 'ko_kr',   // 한국어로 언어 변경
             onDaySelected: onDaySelected,
+            eventLoader: eventLoader,   // 달력에 이벤트 로더 연결
             // 날짜 선택 시 실행할 함수
             selectedDayPredicate: (date) =>   // 선택된 날짜를 구분할 로직
               date.year == selectedDate.year &&
@@ -74,6 +79,13 @@ class MainCalendar extends StatelessWidget {
               // 선택된 날짜
               selectedTextStyle: defaultTextStyle.copyWith(
                 color: PRIMARY_COLOR,   // 선택된 날짜 글자색만 강조
+              ),
+              markersMaxCount: 1,   // 일정이 여러 개여도 점은 1개만 표시
+              markerSize: 5.0,   // 점 크기
+              markerMargin: const EdgeInsets.only(top: 6.0),
+              markerDecoration: const BoxDecoration(
+                color: PRIMARY_COLOR,
+                shape: BoxShape.circle,   // 마커 점은 동그라미로 표시
               ),
             ),
           ),

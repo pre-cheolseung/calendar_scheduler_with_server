@@ -49,6 +49,11 @@ class HomeScreen extends StatelessWidget {
               // 날짜가 선택될 때마다 실행할 함수
               onDaySelected: (selectedDate, focusedDate) =>
                 onDaySelected(selectedDate, focusedDate, context),
+              // 해당 날짜 캐시에 일정이 있으면 리스트 반환 (달력에 점 표시)
+              eventLoader: (day) {
+                final normalizedDate = DateTime.utc(day.year, day.month, day.day);
+                return provider.cache[normalizedDate] ?? [];
+              },
             ),
             const SizedBox(height: 8.0),
             // 선택 날짜와 해당되는 일정을 보여주는 위젯
