@@ -26,6 +26,7 @@ class HomeScreen extends StatelessWidget {
           // BottomSheet 열기
           showModalBottomSheet(
             context: context,
+            backgroundColor: Colors.transparent,
             isDismissible: true,   // 배경을 탭 했을 때 BottomSheet 닫기
             isScrollControlled: true,   // BottomSheet의 높이를 화면의 최대 높이로 정의하고 스크롤 가능하게 변경
             builder: (_) => ScheduleBottomSheet(
@@ -43,7 +44,7 @@ class HomeScreen extends StatelessWidget {
         // 달력과 리스트를 세로로 배치
         child: Column(
           children: [
-            // 달력 위젯
+            // 달력 위젯 (일정이 있는 날짜에 마커 점 표시)
             MainCalendar(
               selectedDate: selectedDate,   // 선택된 날짜를 전달
               // 날짜가 선택될 때마다 실행할 함수
@@ -52,6 +53,7 @@ class HomeScreen extends StatelessWidget {
               // 해당 날짜 캐시에 일정이 있으면 리스트 반환 (달력에 점 표시)
               eventLoader: (day) {
                 final normalizedDate = DateTime.utc(day.year, day.month, day.day);
+
                 return provider.cache[normalizedDate] ?? [];
               },
             ),
@@ -69,15 +71,33 @@ class HomeScreen extends StatelessWidget {
                 itemCount: schedules.length,   // 리스트에 입력할 값들의 개수
                 itemBuilder: (context, index) {
                   final schedule = schedules[index];   // 현재 index에 해당되는 일정
+                  bool deleteAll = false;
                   return Dismissible(
-                    key: ObjectKey(schedule.id),   // 유니크한 키 값
+                    key: ValueKey(schedule.id),   // 유니크한 키 값
                     direction: DismissDirection.endToStart,   // 밀기 방향 (오른쪽에서 왼쪽)
+                    // 삭제 전 반복 일정 여부 확인
+                    confirmDismiss: (DismissDirection direction) async {
+                      if (!provider.hasMatchingSchedules(schedule)) {
+                        deleteAll = false;
+                        return true;
+                      }
+
+                      final result = await _showDeleteDialog(context);
+                      if (result == null) return false;
+
+                      deleteAll = (result == 'All');
+                      return true;
+                    },
                     // 밀었을 때 실행할 함수
                     onDismissed: (DismissDirection direction) {
-                      provider.deleteSchedule(
-                        id: schedule.id,
-                        date: selectedDate,
-                      );
+                      if (deleteAll) {
+                        provider.deleteMatchingSchedules(schedule);
+                      } else {
+                        provider.deleteSchedule(
+                          id: schedule.id,
+                          date: selectedDate,
+                        );
+                      }
                     },
                     // 밀었을 때 뒤편에 보이는 빨간색 삭제 배경
                     background: Padding(
@@ -88,7 +108,7 @@ class HomeScreen extends StatelessWidget {
                       ),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
+                          color: const Color(0xFFFF3B30),   // iOS 표준 시스템 레드
                           borderRadius: BorderRadius.circular(8.0),
                         ),
                         alignment: Alignment.centerRight,
@@ -99,16 +119,31 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // 카드를 탭하면 올라오는 수정 시트
                     child: Padding(
                       padding: const EdgeInsets.only(
                         bottom: 8.0,
                         left: 8.0,
                         right: 8.0,
                       ),
-                      child: ScheduleCard(
-                        startTime: schedule.startTime,
-                        endTime: schedule.endTime,
-                        content: schedule.content,
+                      child: GestureDetector(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            backgroundColor: Colors.transparent,
+                            isDismissible: true,
+                            isScrollControlled: true,
+                            builder: (_) => ScheduleBottomSheet(
+                              selectedDate: selectedDate,
+                              existingSchedule: schedule,   // 탭한 일정 전달
+                            ),
+                          );
+                        },
+                        child: ScheduleCard(
+                          startTime: schedule.startTime,
+                          endTime: schedule.endTime,
+                          content: schedule.content,
+                        ),
                       ),
                     ),
                   );
@@ -127,5 +162,64 @@ class HomeScreen extends StatelessWidget {
 
     provider.changeSelectedDate(date: selectedDate);
     provider.getSchedules(date: selectedDate);
+  }
+
+  // 반복 일정 삭제 선택 팝업
+  Future<String?> _showDeleteDialog(BuildContext context) {
+    return showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16.0),
+          ),
+          title: const Text(
+            'Delete Schedule',
+            style: TextStyle(
+              fontSize: 18.0,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text(
+            'This looks like a recurring schedule.\n'
+            'How would you like to delete it?',
+            style: TextStyle(
+              fontSize: 14.0,
+              color: Colors.black87,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.grey),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop('Single'),
+              child: const Text(
+                'This only',
+                style: TextStyle(
+                  color: PRIMARY_COLOR,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop('All'),
+              child: const Text(
+                'All recurring',
+                style: TextStyle(
+                  color: Color(0xFFFF3B30),   // iOS 표준 시스템 레드
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

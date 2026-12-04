@@ -38,6 +38,7 @@ class MainCalendar extends StatelessWidget {
           width: constraints.maxWidth.floorToDouble(),   // 소수점 픽셀 제거 (정수 너비로 고정)
           child: TableCalendar(
             // locale: 'ko_kr',   // 한국어로 언어 변경
+            rowHeight: 56.0,   // 숫자와 점 사이 공간 확보
             onDaySelected: onDaySelected,
             eventLoader: eventLoader,   // 달력에 이벤트 로더 연결
             // 날짜 선택 시 실행할 함수
@@ -81,8 +82,10 @@ class MainCalendar extends StatelessWidget {
                 color: PRIMARY_COLOR,   // 선택된 날짜 글자색만 강조
               ),
               markersMaxCount: 1,   // 일정이 여러 개여도 점은 1개만 표시
-              markerSize: 5.0,   // 점 크기
-              markerMargin: const EdgeInsets.only(top: 6.0),
+              markerSize: 4.5,   // 점 크기
+              markersAutoAligned: false,   // 자동 테두리 고정 해제
+              markersAlignment: Alignment.bottomCenter,
+              markersOffset: const PositionedOffset(bottom: 10.0),
               markerDecoration: const BoxDecoration(
                 color: PRIMARY_COLOR,
                 shape: BoxShape.circle,   // 마커 점은 동그라미로 표시
