@@ -1,7 +1,4 @@
 import 'dart:async';
-// import 'dart:io';
-
-// import 'package:flutter/material.dart';
 
 import 'package:calendar_scheduler/models/schedule_model.dart';
 
@@ -38,16 +35,6 @@ class ScheduleRepository {
       ),
     ).toList();
   }
-
-  // // 일정을 생성하는 함수
-  // Future<String> createSchedule({
-  //   required ScheduleModel schedule,
-  // }) async {
-  //   final json = schedule.toJson();   // JSON으로 변환
-  //   final resp = await _dio.post(_targetUrl, data: json);
-
-  //   return resp.data?['id'];
-  // }
 
   // 일정을 생성하는 함수
   Future<String> createSchedule({
